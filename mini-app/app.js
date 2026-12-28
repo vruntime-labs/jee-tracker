@@ -818,6 +818,7 @@ function pauseFocusTimer() {
 }
 
 function resetFocusTimer() {
+  if (focusTimer.deadline && focusTimer.deadline <= Date.now()) { void updateFocusTimer(); return; }
   focusTimer.deadline = null;
   focusTimer.remainingSeconds = focusTimer.durationMinutes * 60;
   persistFocusTimer();
@@ -1181,7 +1182,7 @@ function renderSettings() {
         <button class="btn" id="importBtn" type="button">Import backup</button>
         <input id="importFile" type="file" accept="application/json" style="display:none">
       </div>
-      <p class="hint">Backup is a file on your device. Import replaces current data on this device.</p>
+      <p class="hint">Backup is a file on your device. Older backups preserve your current study history when imported.</p>
     </section>
     ${saveBar}
   `;
