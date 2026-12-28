@@ -1,5 +1,5 @@
 import type { Store } from "./storage";
-import { isStorageKey, storageKey } from "./storage";
+import { isStorageKey, storageKey, STUDY_SESSIONS_STORAGE_KEY } from "./storage";
 import { validateSettings } from "./settings";
 import { sanitizeImportedChapterStudyProgress } from "./chapterStudy";
 import { isLocalOnlyBackupKey } from "./backupMeta";
@@ -50,8 +50,8 @@ function isRealISODate(value: string): boolean {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 type Validator = (value: unknown) => unknown;
@@ -233,7 +233,7 @@ export function exportBackup(store: Store): BackupFile {
   const data: Record<string, unknown> = {};
   for (const key of store.keys()) {
     if (!isStorageKey(key)) continue;
-    if (isLocalOnlyBackupKey(key)) continue;
+    if (isLocalOnlyBackupKey(key) && key !== STUDY_SESSIONS_STORAGE_KEY) continue;
     const value = store.read<unknown>(key);
     if (value !== undefined) {
       data[key] = value;
