@@ -226,7 +226,7 @@ function mergeSeedVideos(videos) {
 }
 
 function isRealStudyDate(value) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ""));
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
   if (!match) return false;
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -320,7 +320,7 @@ function persistFocusTimer() {
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...structuredClone(DEFAULT), videos: mergeSeedVideos([]) };
+    if (!raw) return { ...structuredClone(DEFAULT), videos: mergeSeedVideos([]), studySessions: readStudySessions([]) };
     const parsed = JSON.parse(raw);
     const videos = Array.isArray(parsed?.videos) ? parsed.videos.filter(v => v && typeof v === "object").map(v => ({
       id: String(v.id || uid()),
@@ -344,7 +344,7 @@ function load() {
       studySessions: readStudySessions(parsed?.studySessions)
     };
   } catch {
-    return { ...structuredClone(DEFAULT), videos: mergeSeedVideos([]) };
+    return { ...structuredClone(DEFAULT), videos: mergeSeedVideos([]), studySessions: readStudySessions([]) };
   }
 }
 
@@ -675,6 +675,8 @@ function getTodayStudySessions() {
 function renderLogPage() {
   const root = document.getElementById("logContent");
   if (!root) return;
+  const existingForm = root.querySelector("#studyLogForm");
+  const draft = existingForm ? Object.fromEntries(new FormData(existingForm).entries()) : null;
   const today = localDateISO();
   const todaySessions = getTodayStudySessions();
   const todayMinutes = todaySessions.reduce((sum, session) => sum + session.durationMinutes, 0);
@@ -722,6 +724,12 @@ function renderLogPage() {
     <section class="card study-breakdown"><div class="study-section-heading"><div><p class="eyebrow">TODAY</p><h2>Time by subject</h2></div><span class="muted">${formatStudyDuration(todayMinutes)} total</span></div>${breakdown}</section>
     <section class="card"><div class="study-section-heading"><div><p class="eyebrow">HISTORY</p><h2>Recent sessions</h2></div><span class="muted">${state.studySessions.length} saved</span></div>${rows ? `<div class="study-session-list">${rows}</div>` : `<div class="study-empty"><strong>Your first session starts here.</strong><p>Log your study time or complete a focus block to build your history.</p></div>`}</section>
     <p class="study-local-note">Your study history is stored locally and included in device backups. It is not synced to an account or cloud.</p>`;
+  if (draft) {
+    for (const [name, value] of Object.entries(draft)) {
+      const field = root.querySelector(`[name="${name}"]`);
+      if (field) field.value = String(value);
+    }
+  }
 }
 
 async function recordStudySession({ id = uid(), date, subject, topic = "", durationMinutes, note = "", kind = "manual" }) {
@@ -1233,8 +1241,12 @@ async function resetSettings() {
 }
 
 // ==================== Backup ====================
-function exportBackup() {
-  const payload = { version: 1, exportedAt: new Date().toISOString(), data: state };
+async function exportBackup() {
+  if (focusTimer.deadline && focusTimer.deadline <= Date.now()) {
+    await updateFocusTimer();
+    if (focusTimer.deadline && focusTimer.deadline <= Date.now()) throw new Error("A completed focus session could not be saved. Retry before exporting.");
+  }
+  const payload = { version: 1, exportedAt: new Date().toISOString(), data: { ...state, studySessions: readStudySessions(state.studySessions) } };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1284,9 +1296,9 @@ function bind() {
       event.preventDefault();
       const form = event.target;
       const data = new FormData(form);
-      if (recordStudySession({ date: data.get("date"), subject: data.get("subject"), topic: data.get("topic"), durationMinutes: data.get("duration"), note: data.get("note"), kind: "manual" })) {
-        renderLogPage(); renderHome(); showToast("Study session saved.");
-      }
+      void recordStudySession({ date: data.get("date"), subject: data.get("subject"), topic: data.get("topic"), durationMinutes: data.get("duration"), note: data.get("note"), kind: "manual" }).then(saved => {
+        if (saved) { renderLogPage(); renderHome(); showToast("Study session saved."); }
+      });
     }
   });
   document.addEventListener("change", (event) => {
@@ -1445,7 +1457,7 @@ function bind() {
       if (!file) return;
       const ok = await confirmNative("Replace data on this device?", "Importing a backup replaces your videos, study history (when included), syllabus progress, target and exam dates. Older backups preserve your current study history. Export a backup first if you want a separate copy.", "Import and replace");
       if (!ok) return;
-      try { await importBackup(file); } catch { alert("That file isn’t a valid backup. Nothing was changed."); }
+      try { await importBackup(file); } catch (error) { alert(error instanceof Error ? error.message : "That file isn’t a valid backup. Nothing was changed."); }
     }
   });
 
