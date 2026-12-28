@@ -168,7 +168,7 @@ const validators: Record<string, { label: string; validate: Validator }> = {
         };
       });
     },
-  },,
+  },
   [storageKey("study-sessions")]: {
     label: "study sessions",
     validate(value) {
