@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { store } from "./store";
-import { STUDY_SESSIONS_STORAGE_KEY } from "./storage";
+import { storageKey, STUDY_SESSIONS_STORAGE_KEY } from "./storage";
 
 export const STUDY_SESSIONS_KEY = STUDY_SESSIONS_STORAGE_KEY;
 export const STUDY_SUBJECTS = ["Physics", "Chemistry", "Mathematics", "Other"] as const;
@@ -64,7 +64,16 @@ export function normalizeStudySessions(value: unknown): StudySession[] {
 
 export function readStudySessions(): StudySession[] {
   let raw: unknown;
-  try { raw = store.readFresh<unknown>(STUDY_SESSIONS_KEY); } catch { return cachedSessions; }
+  try {
+    raw = store.readFresh<unknown>(STUDY_SESSIONS_KEY);
+    if (raw === undefined) {
+      const legacy = store.readFresh<unknown>(storageKey("study-sessions"));
+      if (legacy !== undefined) {
+        raw = legacy;
+        try { store.writeStrict(STUDY_SESSIONS_KEY, normalizeStudySessions(legacy)); } catch { /* retain the legacy value; a later write will report failure */ }
+      }
+    }
+  } catch { return cachedSessions; }
   const serialized = raw === undefined ? "" : JSON.stringify(raw);
   if (serialized === cachedRaw) return cachedSessions;
   cachedRaw = serialized;
