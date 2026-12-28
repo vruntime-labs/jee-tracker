@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isRealISODate, normalizeStudySession, normalizeStudySessions, summarizeStudySessions, STUDY_SESSIONS_KEY } from "../src/lib/studyLog";
-import { createMemoryStorage, createStore } from "../src/lib/storage";
+import { createMemoryStorage, createStore, storageKey } from "../src/lib/storage";
 import { importBackup, validateBackup } from "../src/lib/backup";
 
 const valid = { id: "s1", date: "2026-12-26", subject: "Physics", topic: "Rotational motion", durationMinutes: 45, note: "PYQs", kind: "manual", createdAt: "2026-12-26T10:00:00.000Z" };
@@ -35,6 +35,12 @@ describe("study session data", () => {
     const backup = validateBackup({ version: 1, exportedAt: "2026-12-26T00:00:00.000Z", data: { [STUDY_SESSIONS_KEY]: [valid] } });
     expect(backup.data[STUDY_SESSIONS_KEY]).toHaveLength(1);
     expect(() => validateBackup({ version: 1, exportedAt: "2026-12-26T00:00:00.000Z", data: { [STUDY_SESSIONS_KEY]: [{ ...valid, durationMinutes: 0 }] } })).toThrow(/invalid duration/i);
+  });
+  it("migrates study history from the previous namespaced backup key", () => {
+    const store = createStore(createMemoryStorage(), null);
+    const legacyKey = storageKey("study-sessions");
+    importBackup(store, { version: 1, exportedAt: "2026-12-26T00:00:00.000Z", data: { [legacyKey]: [valid] } });
+    expect(store.readFresh(STUDY_SESSIONS_KEY)).toEqual([valid]);
   });
   it("keeps local study history when importing a backup made before Study Logs", () => {
     const store = createStore(createMemoryStorage(), null);
