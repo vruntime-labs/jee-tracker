@@ -288,10 +288,10 @@ export interface ImportResult {
  * Restore a backup file into the store.
  *
  * The whole file is validated first; nothing is written if validation fails.
- * On success the backup replaces the JEE Tracker data (stale keys not present
- * in the backup are removed) while unrelated browser storage is preserved. If
- * writing fails part-way, all touched keys are rolled back and
- * {@link BackupRestoreError} is thrown.
+ * On success the backup replaces JEE Tracker data while protected local keys
+ * (including study history omitted by older backups) and unrelated browser
+ * storage are preserved. If writing fails part-way, touched keys are rolled
+ * back and {@link BackupRestoreError} is thrown.
  */
 export function importBackup(store: Store, input: unknown): ImportResult {
   const backup = validateBackup(input);
