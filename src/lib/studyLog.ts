@@ -42,7 +42,7 @@ export function normalizeStudySession(value: unknown): StudySession | null {
   if (item.topic !== undefined && typeof item.topic !== "string") return null;
   if (item.note !== undefined && typeof item.note !== "string") return null;
   if (item.kind !== undefined && item.kind !== "manual" && item.kind !== "focus") return null;
-  if (item.createdAt !== undefined && typeof item.createdAt !== "string") return null;
+  if (item.createdAt !== undefined && (typeof item.createdAt !== "string" || Number.isNaN(Date.parse(item.createdAt)))) return null;
   return {
     id: item.id.trim().slice(0, 100), date, subject,
     topic: typeof item.topic === "string" ? item.topic.trim().slice(0, 120) : "",
