@@ -63,7 +63,8 @@ export function normalizeStudySessions(value: unknown): StudySession[] {
 }
 
 export function readStudySessions(): StudySession[] {
-  const raw = store.readFresh<unknown>(STUDY_SESSIONS_KEY);
+  let raw: unknown;
+  try { raw = store.readFresh<unknown>(STUDY_SESSIONS_KEY); } catch { return cachedSessions; }
   const serialized = raw === undefined ? "" : JSON.stringify(raw);
   if (serialized === cachedRaw) return cachedSessions;
   cachedRaw = serialized;
