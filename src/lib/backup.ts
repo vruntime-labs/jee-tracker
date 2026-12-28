@@ -262,13 +262,13 @@ export interface ImportResult {
  * {@link BackupRestoreError} is thrown.
  */
 export function importBackup(store: Store, input: unknown): ImportResult {
-  // Migrate the original namespaced key before applying an older backup. The
-  // standalone key is intentionally invisible to legacy builds' stale-key cleanup.
+  const backup = validateBackup(input);
+  // Migrate only after the incoming file is validated. The standalone key is
+  // intentionally invisible to legacy builds' stale-key cleanup.
   if (store.readFresh(STUDY_SESSIONS_STORAGE_KEY) === undefined) {
     const legacyStudySessions = store.readFresh<unknown>(storageKey("study-sessions"));
     if (legacyStudySessions !== undefined) store.writeStrict(STUDY_SESSIONS_STORAGE_KEY, legacyStudySessions);
   }
-  const backup = validateBackup(input);
   const entries = Object.entries(backup.data);
   const skipped = [...backup.unknownKeys];
 
