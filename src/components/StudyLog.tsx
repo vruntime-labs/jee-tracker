@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSettings } from "@/lib/store";
 import {
   addStudySession,
@@ -93,7 +93,7 @@ export function StudyLog() {
     return () => window.clearInterval(interval);
   }, [running]);
 
-  async function completeFocusSession() {
+  const completeFocusSession = useCallback(async () => {
     if (completionInFlight.current || completionSaved.current) return;
     const deadline = timerDeadline.current;
     if (deadline === null) return;
@@ -112,11 +112,11 @@ export function StudyLog() {
     } finally {
       completionInFlight.current = false;
     }
-  }
+  }, [focusLength, focusSubject]);
 
   useEffect(() => {
     if (running && remaining === 0 && !completionSaved.current) void completeFocusSession();
-  }, [running, remaining, focusSubject, focusLength]);
+  }, [running, remaining, completeFocusSession]);
 
   useEffect(() => {
     if (!timerRestored) return;
