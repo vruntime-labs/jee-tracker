@@ -154,6 +154,7 @@ const validators: Record<string, { label: string; validate: Validator }> = {
         if (entry.topic !== undefined && typeof entry.topic !== "string") fail(`Backup study session #${index + 1} has an invalid topic.`);
         if (entry.note !== undefined && typeof entry.note !== "string") fail(`Backup study session #${index + 1} has an invalid note.`);
         if (entry.kind !== undefined && entry.kind !== "manual" && entry.kind !== "focus") fail(`Backup study session #${index + 1} has an invalid type.`);
+        if (entry.createdAt !== undefined && (typeof entry.createdAt !== "string" || Number.isNaN(Date.parse(entry.createdAt)))) fail(`Backup study session #${index + 1} has an invalid creation date.`);
         return {
           id: entry.id.trim().slice(0, 100), date: entry.date,
           subject: entry.subject as (typeof SUBJECTS)[number], topic: typeof entry.topic === "string" ? entry.topic.trim().slice(0, 120) : "",
