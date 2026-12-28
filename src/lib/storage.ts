@@ -160,6 +160,16 @@ export function createStore(
     }
   }
 
+  // A different tab may have committed newer study history. Invalidate this
+  // tab's snapshot and notify React subscribers when a namespaced key changes.
+  eventTarget?.addEventListener("storage", (event) => {
+    const storageEvent = event as StorageEvent;
+    if (storageEvent.key === null) cache.clear();
+    else if (isStorageKey(storageEvent.key)) cache.delete(storageEvent.key);
+    else return;
+    emit();
+  });
+
   /**
    * Write a batch of changes. Persists to storage first; if any write fails,
    * every touched key is restored to its previous raw value and the cache is
