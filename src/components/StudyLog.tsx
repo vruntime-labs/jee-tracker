@@ -204,7 +204,7 @@ export function StudyLog() {
           <div className="focus-presets" aria-label="Focus duration">
             {([25, 50] as const).map((value) => <button key={value} type="button" className={`btn ${focusLength === value ? "primary" : ""}`} onClick={() => changeFocusLength(value)} disabled={running}>{value} minutes</button>)}
           </div>
-          <div className="focus-actions"><button className="btn primary" type="button" onClick={running ? pauseTimer : startTimer}>{running ? "Pause" : remaining === focusLength * 60 ? "Start focus" : "Resume"}</button><button className="btn" type="button" onClick={resetTimer}>Reset</button></div>
+          <div className="focus-actions"><button className="btn primary" type="button" onClick={running ? pauseTimer : startTimer}>{running ? "Pause" : remaining === focusLength * 60 ? "Start focus" : "Resume"}</button><button className="btn" type="button" onClick={resetTimer} disabled={completionPending}>Reset</button></div>
           {notice ? <p className="study-feedback" role="status">{notice}</p> : null}
           {completionPending ? <button className="btn" type="button" onClick={() => void completeFocusSession()}>Retry saving completed session</button> : null}
         </section>
