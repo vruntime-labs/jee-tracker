@@ -244,7 +244,7 @@ function normalizeStudySessions(value) {
     && (item.topic === undefined || typeof item.topic === "string")
     && (item.note === undefined || typeof item.note === "string")
     && (item.kind === undefined || item.kind === "manual" || item.kind === "focus")
-    && (item.createdAt === undefined || typeof item.createdAt === "string")
+    && (item.createdAt === undefined || (typeof item.createdAt === "string" && !Number.isNaN(Date.parse(item.createdAt))))
   ).slice(0, 2000).map(item => ({
     id: item.id.trim().slice(0, 100), date: item.date, subject: item.subject,
     topic: typeof item.topic === "string" ? item.topic.trim().slice(0, 120) : "",
@@ -280,6 +280,8 @@ function validateImportedStudySessions(value) {
   if (!Array.isArray(value) || value.length > 2000) throw new Error("Backup study history must be a list of at most 2,000 entries.");
   const normalized = normalizeStudySessions(value);
   if (normalized.length !== value.length) throw new Error("The backup contains invalid study history. Nothing was changed.");
+  const ids = new Set(normalized.map(item => item.id));
+  if (ids.size !== normalized.length) throw new Error("The backup contains duplicate study-session IDs. Nothing was changed.");
   return normalized;
 }
 
@@ -1243,10 +1245,8 @@ async function resetSettings() {
 
 // ==================== Backup ====================
 async function exportBackup() {
-  if (focusTimer.deadline && focusTimer.deadline <= Date.now()) {
-    await updateFocusTimer();
-    if (focusTimer.deadline && focusTimer.deadline <= Date.now()) throw new Error("A completed focus session could not be saved. Retry before exporting.");
-  }
+  if (focusTimer.deadline) await updateFocusTimer();
+  if (focusTimer.deadline && focusTimer.deadline <= Date.now()) throw new Error("A completed focus session could not be saved. Retry before exporting.");
   const payload = { version: 1, exportedAt: new Date().toISOString(), data: { ...state, studySessions: readStudySessions(state.studySessions) } };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -1262,7 +1262,10 @@ async function importBackup(file) {
   const text = await file.text();
   const payload = JSON.parse(text);
   const data = payload?.data;
-  if (payload?.version !== 1 || !data || typeof data !== "object" || Array.isArray(data)) throw new Error("Not a valid JEE Tracker backup.");
+  if (payload?.version !== 1 || typeof payload.exportedAt !== "string" || Number.isNaN(Date.parse(payload.exportedAt)) || !data || typeof data !== "object" || Array.isArray(data)) throw new Error("Not a valid JEE Tracker backup.");
+  if (data.settings !== undefined && (!data.settings || typeof data.settings !== "object" || Array.isArray(data.settings))) throw new Error("The backup has invalid settings. Nothing was changed.");
+  if (data.videos !== undefined && !Array.isArray(data.videos)) throw new Error("The backup video list is invalid. Nothing was changed.");
+  if (data.syllabusProgress !== undefined && (!data.syllabusProgress || typeof data.syllabusProgress !== "object" || Array.isArray(data.syllabusProgress))) throw new Error("The backup syllabus data is invalid. Nothing was changed.");
   const hasStudyHistory = Object.prototype.hasOwnProperty.call(data, "studySessions");
   const importedSessions = hasStudyHistory ? validateImportedStudySessions(data.studySessions) : readStudySessions(state.studySessions);
   const { studySessions: _ignored, ...mainData } = data;
