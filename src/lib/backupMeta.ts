@@ -15,7 +15,7 @@ import { toISODate } from "./dates";
 export const LAST_BACKUP_AT_KEY = storageKey("lastBackupAt");
 
 /** Keys that live only on this device and never travel inside a backup file. */
-export const LOCAL_ONLY_BACKUP_KEYS: ReadonlySet<string> = new Set([LAST_BACKUP_AT_KEY, STUDY_SESSIONS_STORAGE_KEY]);
+export const LOCAL_ONLY_BACKUP_KEYS: ReadonlySet<string> = new Set([LAST_BACKUP_AT_KEY, STUDY_SESSIONS_STORAGE_KEY, storageKey("study-sessions")]);
 
 export function isLocalOnlyBackupKey(key: string): boolean {
   return LOCAL_ONLY_BACKUP_KEYS.has(key);
