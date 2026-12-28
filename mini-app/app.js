@@ -1489,6 +1489,14 @@ function bind() {
   });
 }
 
+// Keep the standalone study-history view current when another tab records a session.
+window.addEventListener("storage", (event) => {
+  if (event.key !== STUDY_SESSIONS_KEY) return;
+  state.studySessions = readStudySessions(state.studySessions);
+  if (activePage === "log") renderLogPage();
+  renderHome();
+});
+
 // ==================== Init ====================
 applyTheme();
 if (window.matchMedia) {
